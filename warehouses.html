@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Depo Yönetimi | Stockly WMS</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23145337'/%3E%3Cpath d='M16 6l9 5v10l-9 5-9-5V11l9-5z' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+    <div class="main-wrapper">
+      <header id="app-topbar" class="topbar"></header>
+
+      <main class="page-content">
+        <div class="section-header">
+          <div>
+            <h2 class="section-header-title">Depo ve Raf Lokasyon Yönetimi</h2>
+            <p class="page-subtitle">Depoları, koridor-raf-kat lokasyonlarını ve depo bazlı stok dağılımını yönetin.</p>
+          </div>
+          <div class="flex-center">
+            <a href="operations.html?type=transfer" class="btn btn-secondary">Depolar Arası Transfer</a>
+            <button type="button" class="btn btn-primary" id="btn-new-warehouse">+ Yeni Depo Ekle</button>
+          </div>
+        </div>
+
+        <!-- Özet KPI -->
+        <section class="kpi-grid kpi-grid-4" id="warehouses-kpis"></section>
+
+        <!-- Depo Kartları -->
+        <section class="warehouse-grid" id="warehouses-grid"></section>
+
+        <!-- Seçili Depo Detayı: Lokasyonlar ve Depo Bazlı Stok -->
+        <section id="selected-warehouse-section" class="grid-2" style="grid-template-columns: 1fr 1.45fr; align-items: start;">
+          <!-- Raf & Lokasyonlar -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title" id="wh-loc-title">Raf & Lokasyonlar</h3>
+                <p class="card-subtitle" id="wh-loc-subtitle">Koridor, raf ve kat yerleşim planı</p>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-add-location">+ Lokasyon Ekle</button>
+            </div>
+            <div class="card-body no-pad">
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Kod</th>
+                      <th>Koridor / Raf / Kat</th>
+                      <th class="text-right">Mevcut Stok</th>
+                      <th class="text-right">İşlem</th>
+                    </tr>
+                  </thead>
+                  <tbody id="wh-locations-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Depo Bazlı Stok Tablosu -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title" id="wh-stock-title">Depo Stok Listesi</h3>
+                <p class="card-subtitle" id="wh-stock-subtitle">Seçili depodaki ürün ve raf bakiyeleri</p>
+              </div>
+              <div class="flex-center" style="flex-wrap:wrap;">
+                <select id="wh-stock-loc-filter" class="form-control" style="height:32px; width:145px;">
+                  <option value="">Tüm Raflar</option>
+                </select>
+                <input type="search" id="wh-stock-search" class="form-control" style="height:32px; width:190px;" placeholder="SKU, ürün veya raf ara...">
+                <button type="button" id="btn-export-wh-stock" class="btn btn-secondary btn-sm" style="height:32px;">CSV İndir</button>
+                <a href="operations.html?type=inbound" id="wh-quick-inbound" class="btn btn-primary btn-sm" style="height:32px;">+ Mal Kabul</a>
+              </div>
+            </div>
+            <div class="card-body no-pad">
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>SKU / Ürün</th>
+                      <th>Lokasyon</th>
+                      <th class="text-right">Miktar</th>
+                      <th class="text-right">Değer</th>
+                      <th class="text-right">Hızlı İşlem</th>
+                    </tr>
+                  </thead>
+                  <tbody id="wh-stock-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Depo Ekle / Düzenle Modalı -->
+  <div class="modal-backdrop" id="warehouse-form-modal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title" id="wh-modal-title">Yeni Depo Tanımla</h3>
+        <button type="button" class="modal-close" data-close-modal="warehouse-form-modal">&times;</button>
+      </div>
+      <form id="warehouse-form">
+        <div class="modal-body">
+          <input type="hidden" id="wh-id">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="wh-code">Depo Kodu *</label>
+              <input type="text" id="wh-code" class="form-control" required placeholder="Örn: ANT-AKD">
+            </div>
+            <div class="form-group">
+              <label for="wh-status">Durum *</label>
+              <select id="wh-status" class="form-control" required>
+                <option value="active">Aktif</option>
+                <option value="maintenance">Bakımda</option>
+              </select>
+            </div>
+            <div class="form-group full">
+              <label for="wh-name">Depo Adı *</label>
+              <input type="text" id="wh-name" class="form-control" required placeholder="Örn: Antalya Akdeniz Bölge Depo">
+            </div>
+            <div class="form-group">
+              <label for="wh-manager">Depo Sorumlusu</label>
+              <input type="text" id="wh-manager" class="form-control" placeholder="Ad Soyad">
+            </div>
+            <div class="form-group">
+              <label for="wh-capacity">Kapasite (Birim) *</label>
+              <input type="number" id="wh-capacity" class="form-control" min="1" step="1" required value="5000">
+            </div>
+            <div class="form-group full">
+              <label for="wh-address">Depo Adresi *</label>
+              <textarea id="wh-address" class="form-control" required placeholder="Açık adres, OSB veya ilçe/il bilgisi..."></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="warehouse-form-modal">İptal</button>
+          <button type="submit" class="btn btn-primary">Depoyu Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Lokasyon / Raf Ekleme Modalı -->
+  <div class="modal-backdrop" id="location-form-modal">
+    <div class="modal-dialog" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="loc-modal-title">Yeni Raf / Lokasyon Ekle</h3>
+        <button type="button" class="modal-close" data-close-modal="location-form-modal">&times;</button>
+      </div>
+      <form id="location-form">
+        <div class="modal-body">
+          <input type="hidden" id="loc-id">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="loc-aisle">Koridor *</label>
+              <input type="text" id="loc-aisle" class="form-control" required placeholder="Örn: A" maxlength="4">
+            </div>
+            <div class="form-group">
+              <label for="loc-rack">Raf No *</label>
+              <input type="text" id="loc-rack" class="form-control" required placeholder="Örn: 03" maxlength="4">
+            </div>
+            <div class="form-group">
+              <label for="loc-level">Kat / Göz *</label>
+              <input type="text" id="loc-level" class="form-control" required placeholder="Örn: 01" maxlength="4">
+            </div>
+            <div class="form-group">
+              <label for="loc-code">Lokasyon Kodu (Otomatik/Özel)</label>
+              <input type="text" id="loc-code" class="form-control" placeholder="Örn: A-03-01">
+            </div>
+            <div class="form-group full">
+              <label for="loc-note">Lokasyon Açıklaması</label>
+              <input type="text" id="loc-note" class="form-control" placeholder="Örn: Soğuk zincir / Ağır palet rafı">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="location-form-modal">İptal</button>
+          <button type="submit" class="btn btn-primary">Lokasyonu Ekle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/warehouses.js"></script>
+</body>
+</html>

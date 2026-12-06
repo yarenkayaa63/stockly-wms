@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stok Hareketleri | Stockly WMS</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+    <div class="main-wrapper">
+      <header id="app-topbar" class="topbar"></header>
+
+      <main class="page-content">
+        <div class="section-header">
+          <div>
+            <h2 class="section-header-title">Stok Hareket Geçmişi</h2>
+            <p class="page-subtitle">Tüm mal kabul, çıkış, transfer, sayım ve düzeltme işlemlerinin denetim kaydı.</p>
+          </div>
+          <div class="flex-center">
+            <button type="button" class="btn btn-secondary" id="btn-export-movements">CSV Dışa Aktar</button>
+            <a href="operations.html" class="btn btn-primary">+ Yeni Operasyon</a>
+          </div>
+        </div>
+
+        <!-- Özet KPI -->
+        <section class="kpi-grid kpi-grid-4" id="movements-kpis"></section>
+
+        <!-- Filtreler -->
+        <section class="filter-bar">
+          <div class="filter-field grow-2">
+            <label for="mov-q">Arama (İşlem No, Ürün, SKU, Belge)</label>
+            <input type="search" id="mov-q" class="form-control" placeholder="Örn: OP-2026, ELK-1001, IRS...">
+          </div>
+          <div class="filter-field">
+            <label for="mov-type">Hareket Türü</label>
+            <select id="mov-type" class="form-control">
+              <option value="">Tüm Hareketler</option>
+              <option value="inbound">Mal Kabul</option>
+              <option value="outbound">Stok Çıkışı</option>
+              <option value="transfer">Transfer</option>
+              <option value="count">Stok Sayımı</option>
+              <option value="adjustment">Stok Düzeltme</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="mov-wh">Depo</label>
+            <select id="mov-wh" class="form-control">
+              <option value="">Tüm Depolar</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="mov-user">Kullanıcı</label>
+            <select id="mov-user" class="form-control">
+              <option value="">Tüm Kullanıcılar</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="mov-from">Başlangıç</label>
+            <input type="date" id="mov-from" class="form-control">
+          </div>
+          <div class="filter-field">
+            <label for="mov-to">Bitiş</label>
+            <input type="date" id="mov-to" class="form-control">
+          </div>
+          <div>
+            <button type="button" class="btn btn-secondary" id="btn-clear-mov-filters">Temizle</button>
+          </div>
+        </section>
+
+        <!-- Hareket Tablosu -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Hareket Kayıtları</h3>
+              <p class="card-subtitle" id="mov-count-label">0 kayıt listeleniyor</p>
+            </div>
+          </div>
+          <div class="card-body no-pad">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>İşlem No</th>
+                    <th>Tarih / Saat</th>
+                    <th>Tür</th>
+                    <th>Ürün (SKU)</th>
+                    <th>Depo / Lokasyon</th>
+                    <th class="text-right">Miktar</th>
+                    <th class="text-right">Önceki → Sonraki</th>
+                    <th>Kullanıcı</th>
+                    <th>Belge / Not</th>
+                    <th class="text-right">Fiş</th>
+                  </tr>
+                </thead>
+                <tbody id="movements-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/movements.js"></script>
+</body>
+</html>

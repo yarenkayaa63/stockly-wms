@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard | Stockly WMS</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+    <div class="main-wrapper">
+      <header id="app-topbar" class="topbar"></header>
+
+      <main class="page-content">
+        <div class="section-header">
+          <div>
+            <h2 class="section-header-title">Operasyonel Genel Bakış</h2>
+            <p class="page-subtitle">Tüm veriler anlık depo ve stok hareket kayıtlarından hesaplanır.</p>
+          </div>
+          <div class="flex-center">
+            <a href="operations.html?type=inbound" class="btn btn-secondary btn-sm">+ Mal Kabul</a>
+            <a href="operations.html?type=transfer" class="btn btn-secondary btn-sm">Depo Transferi</a>
+            <a href="operations.html" class="btn btn-primary btn-sm">Yeni Stok Operasyonu</a>
+          </div>
+        </div>
+
+        <!-- KPI Kartları -->
+        <section class="kpi-grid" id="dashboard-kpis"></section>
+
+        <!-- Grafikler: Günlük Giriş/Çıkış + Kategori Stok Değeri -->
+        <section class="grid-dashboard-main">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Son 7 Gün Stok Giriş & Çıkış Hacmi</h3>
+                <p class="card-subtitle">Günlük mal kabul, sevkiyat ve sayım/düzeltme birim toplamları</p>
+              </div>
+              <a href="movements.html" class="btn btn-ghost btn-sm">Tüm Hareketler</a>
+            </div>
+            <div class="card-body">
+              <div class="chart-box">
+                <canvas id="chart-daily-flow"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Kategori Bazlı Stok Değeri (₺)</h3>
+                <p class="card-subtitle">Mevcut envanterin maliyet değeri dağılımı</p>
+              </div>
+              <a href="reports.html" class="btn btn-ghost btn-sm">Raporlar</a>
+            </div>
+            <div class="card-body">
+              <div class="chart-box">
+                <canvas id="chart-category-value"></canvas>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Depo Stok Değeri Grafiği + Depo Doluluk Oranları -->
+        <section class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Depo Bazlı Stok Değeri Analizi</h3>
+                <p class="card-subtitle">Her lokasyondaki aktif envanterin toplam TL değeri</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="chart-box">
+                <canvas id="chart-warehouse-value"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Depo Doluluk Oranları</h3>
+                <p class="card-subtitle">Aktif depoların kapasite kullanım durumu</p>
+              </div>
+              <a href="warehouses.html" class="btn btn-ghost btn-sm">Depoları Yönet</a>
+            </div>
+            <div class="card-body" id="dashboard-warehouse-occupancy"></div>
+          </div>
+        </section>
+
+        <!-- Kritik Stok Uyarıları + Son Operasyonlar -->
+        <section class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Kritik Stok Uyarıları</h3>
+                <p class="card-subtitle">Minimum stok seviyesinin altındaki veya tükenen ürünler</p>
+              </div>
+              <div class="flex-center">
+                <a href="reports.html?report=critical" class="btn btn-ghost btn-sm">Rapor</a>
+                <a href="products.html?status=critical" class="btn btn-ghost btn-sm">Tümünü Gör</a>
+              </div>
+            </div>
+            <div class="card-body no-pad">
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>SKU / Ürün</th>
+                      <th class="text-right">Mevcut</th>
+                      <th class="text-right">Min.</th>
+                      <th>Durum</th>
+                      <th class="text-right">İşlem</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashboard-critical-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Son Operasyonlar</h3>
+                <p class="card-subtitle">Gerçekleşen en güncel 8 stok hareketi</p>
+              </div>
+              <a href="movements.html" class="btn btn-ghost btn-sm">Geçmiş</a>
+            </div>
+            <div class="card-body no-pad">
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>İşlem No</th>
+                      <th>Tür</th>
+                      <th>Ürün</th>
+                      <th>Depo</th>
+                      <th class="text-right">Miktar</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashboard-recent-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Depo Operasyon Performansı -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Depo Operasyon Performans Özeti</h3>
+              <p class="card-subtitle">Depo bazlı mal kabul, çıkış, transfer hacmi ve işlem yoğunluğu</p>
+            </div>
+            <a href="reports.html?report=warehouse" class="btn btn-ghost btn-sm">Detaylı Depo Raporu →</a>
+          </div>
+          <div class="card-body no-pad">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Depo</th>
+                    <th class="text-right">Toplam İşlem</th>
+                    <th class="text-right">Giriş (Birim)</th>
+                    <th class="text-right">Çıkış (Birim)</th>
+                    <th class="text-right">Transfer Gelen / Giden</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-wh-perf-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>
