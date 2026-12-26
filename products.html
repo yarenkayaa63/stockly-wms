@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ürün Yönetimi | Stockly WMS</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23145337'/%3E%3Cpath d='M16 6l9 5v10l-9 5-9-5V11l9-5z' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+    <div class="main-wrapper">
+      <header id="app-topbar" class="topbar"></header>
+
+      <main class="page-content">
+        <div class="section-header">
+          <div>
+            <h2 class="section-header-title">Ürün Kataloğu ve Stok Kartları</h2>
+            <p class="page-subtitle">Her ürün tek bir ana kart ile yönetilir; depo bazlı stoklar otomatik toplanır.</p>
+          </div>
+          <div class="flex-center">
+            <button type="button" class="btn btn-secondary" id="btn-export-products">CSV İndir</button>
+            <a href="operations.html?type=inbound" class="btn btn-secondary">Mal Kabul Yap</a>
+            <button type="button" class="btn btn-primary" id="btn-new-product">+ Yeni Ürün Ekle</button>
+          </div>
+        </div>
+
+        <!-- Özet KPI -->
+        <section class="kpi-grid kpi-grid-4" id="products-kpis"></section>
+
+        <!-- Filtre Çubuğu -->
+        <section class="filter-bar">
+          <div class="filter-field grow-2">
+            <label for="filter-product-q">Arama (SKU, Barkod, Ürün Adı)</label>
+            <input type="search" id="filter-product-q" class="form-control" placeholder="Örn: ELK-1001, 869..., Palet...">
+          </div>
+          <div class="filter-field">
+            <label for="filter-product-cat">Kategori</label>
+            <select id="filter-product-cat" class="form-control">
+              <option value="">Tüm Kategoriler</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="filter-product-status">Stok Durumu</label>
+            <select id="filter-product-status" class="form-control">
+              <option value="">Tümü</option>
+              <option value="normal">Normal</option>
+              <option value="critical_all">Kritik & Tükendi</option>
+              <option value="critical">Yalnızca Kritik</option>
+              <option value="out">Tükendi (0)</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="filter-product-wh">Depo Filtresi</label>
+            <select id="filter-product-wh" class="form-control">
+              <option value="">Tüm Depolar</option>
+            </select>
+          </div>
+          <div>
+            <button type="button" class="btn btn-secondary" id="btn-clear-product-filters">Temizle</button>
+          </div>
+        </section>
+
+        <!-- Ürün Tablosu -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Ürün Listesi</h3>
+              <p class="card-subtitle" id="products-count-label">0 ürün listeleniyor</p>
+            </div>
+          </div>
+          <div class="card-body no-pad">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead id="products-thead">
+                  <tr>
+                    <th data-sort="sku" style="cursor:pointer;">SKU / Barkod ↕</th>
+                    <th data-sort="name" style="cursor:pointer;">Ürün Adı & Açıklama ↕</th>
+                    <th>Kategori</th>
+                    <th class="text-right" data-sort="unitPrice" style="cursor:pointer;">Birim Fiyat ↕</th>
+                    <th class="text-right" id="th-stock-col" data-sort="totalStock" style="cursor:pointer;">Toplam Stok ↕</th>
+                    <th class="text-right" data-sort="minStock" style="cursor:pointer;">Min. Stok ↕</th>
+                    <th>Durum</th>
+                    <th class="text-right">İşlemler</th>
+                  </tr>
+                </thead>
+                <tbody id="products-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Ürün Ekle / Düzenle Modalı -->
+  <div class="modal-backdrop" id="product-form-modal">
+    <div class="modal-dialog wide">
+      <div class="modal-header">
+        <h3 class="modal-title" id="product-modal-title">Yeni Ürün Kartı</h3>
+        <button type="button" class="modal-close" data-close-modal="product-form-modal">&times;</button>
+      </div>
+      <form id="product-form">
+        <div class="modal-body">
+          <input type="hidden" id="prd-id">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="prd-sku">SKU Kodu *</label>
+              <input type="text" id="prd-sku" class="form-control" required placeholder="Örn: ELK-1005">
+              <span class="form-hint">Her ürün için benzersiz olmalıdır.</span>
+            </div>
+            <div class="form-group">
+              <label for="prd-barcode">Barkod (EAN-13)</label>
+              <div class="input-with-btn">
+                <input type="text" id="prd-barcode" class="form-control" placeholder="Örn: 8690001001053">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-gen-barcode" style="height:36px;">Üret</button>
+              </div>
+              <span class="form-hint">Aynı barkod başka ürüne verilemez.</span>
+            </div>
+            <div class="form-group full">
+              <label for="prd-name">Ürün Adı *</label>
+              <input type="text" id="prd-name" class="form-control" required placeholder="Ürün tam adı">
+            </div>
+            <div class="form-group">
+              <label for="prd-category">Kategori *</label>
+              <select id="prd-category" class="form-control" required></select>
+            </div>
+            <div class="form-group" id="prd-custom-cat-wrap" style="display:none;">
+              <label for="prd-custom-cat">Yeni Kategori Adı *</label>
+              <input type="text" id="prd-custom-cat" class="form-control" placeholder="Kategori adı girin">
+            </div>
+            <div class="form-group">
+              <label for="prd-unit">Ölçü Birimi *</label>
+              <select id="prd-unit" class="form-control" required></select>
+            </div>
+            <div class="form-group">
+              <label for="prd-price">Birim Fiyat (₺) *</label>
+              <input type="number" id="prd-price" class="form-control" min="0" step="0.01" required value="0">
+            </div>
+            <div class="form-group">
+              <label for="prd-min-stock">Minimum Stok Seviyesi *</label>
+              <input type="number" id="prd-min-stock" class="form-control" min="0" step="1" required value="10">
+              <span class="form-hint">Stok bu değere düştüğünde kritik uyarı verir.</span>
+            </div>
+            <div class="form-group full">
+              <label for="prd-desc">Ürün Açıklaması</label>
+              <textarea id="prd-desc" class="form-control" placeholder="Teknik özellik, ölçü veya paketleme detayı..."></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="product-form-modal">İptal</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-product">Ürünü Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Ürün Depo Dağılım Detay Modalı -->
+  <div class="modal-backdrop" id="product-detail-modal">
+    <div class="modal-dialog wide">
+      <div class="modal-header">
+        <h3 class="modal-title" id="detail-modal-title">Ürün Stok Dağılımı</h3>
+        <button type="button" class="modal-close" data-close-modal="product-detail-modal">&times;</button>
+      </div>
+      <div class="modal-body" id="product-detail-body"></div>
+      <div class="modal-footer no-print">
+        <button type="button" class="btn btn-secondary" id="btn-print-label">Etiket Yazdır</button>
+        <a href="operations.html" id="detail-inbound-link" class="btn btn-primary">Mal Kabul Yap</a>
+        <button type="button" class="btn btn-secondary" data-close-modal="product-detail-modal">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/products.js"></script>
+</body>
+</html>

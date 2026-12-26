@@ -1,0 +1,12 @@
+STOCKLY DEPO VE TEDARİK YÖNETMELİĞİ (2026)
+
+1. KRİTİK STOK VE SİPARİŞ PROSEDÜRÜ:
+- Herhangi bir SKU'nun mevcut stoğu 3 günlük tahmini talebin altına düştüğünde "Kritik Stok" alarmı verilir.
+- Kritik stok durumunda satın alma birimi, onaylı tedarikçiye en geç 24 saat içinde otomatik sipariş taslağı iletir.
+
+2. HASARLI VE DEFOLU ÜRÜN İADE KOŞULLARI:
+- Mal kabul sırasında tespit edilen ezik, yırtık veya barkodsuz ürünler ana stoğa alınmaz; "Karantina Deposu"na aktarılır.
+- Teslimattan itibaren 7 iş günü içinde tedarikçiye hasar tutanağı ile iade faturası kesilir.
+
+3. GÜVENLİK VE DENETİM:
+- Depo sayımları haftalık olarak YOLOv8 görsel denetim sistemiyle doğrulanır ve %95 üzeri güven skoru aranır.

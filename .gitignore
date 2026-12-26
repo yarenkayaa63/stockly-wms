@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.env
+
+# AI model weights (auto-downloaded at runtime)
+*.pt
+
+# OS / Shortcuts / Editor
+*.lnk
+.DS_Store
+Thumbs.db
+.vscode/

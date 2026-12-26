@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stok Operasyonları | Stockly WMS</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23145337'/%3E%3Cpath d='M16 6l9 5v10l-9 5-9-5V11l9-5z' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+    <div class="main-wrapper">
+      <header id="app-topbar" class="topbar"></header>
+
+      <main class="page-content">
+        <div class="section-header">
+          <div>
+            <h2 class="section-header-title">Stok Operasyon Merkezi</h2>
+            <p class="page-subtitle">Mal kabul, sevkiyat çıkışı, depolar arası transfer, sayım ve stok düzeltme işlemleri.</p>
+          </div>
+          <a href="movements.html" class="btn btn-secondary">Tüm Hareket Geçmişi</a>
+        </div>
+
+        <!-- Operasyon Sekmeleri -->
+        <div class="tabs-bar" id="op-tabs">
+          <button type="button" class="tab-btn active" data-op-type="inbound">+ Mal Kabul</button>
+          <button type="button" class="tab-btn" data-op-type="outbound">- Stok Çıkışı</button>
+          <button type="button" class="tab-btn" data-op-type="transfer">⇄ Depolar Arası Transfer</button>
+          <button type="button" class="tab-btn" data-op-type="count">✓ Stok Sayımı</button>
+          <button type="button" class="tab-btn" data-op-type="adjustment">± Stok Düzeltme</button>
+        </div>
+
+        <!-- Form + Canlı Önizleme -->
+        <section class="grid-operations">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title" id="op-form-title">Mal Kabul İşlemi</h3>
+                <p class="card-subtitle" id="op-form-subtitle">Depoya yeni ürün girişi yapın.</p>
+              </div>
+              <span class="badge badge-neutral mono fw-700" id="op-tx-preview">OP-2026-0001</span>
+            </div>
+            <div class="card-body">
+              <form id="operation-form">
+                <div class="form-grid">
+                  <!-- Hızlı SKU / Barkod Seçimi -->
+                  <div class="form-group full">
+                    <label for="op-quick-scan">Hızlı SKU / Barkod Okut veya Ara</label>
+                    <div class="input-with-btn">
+                      <input type="text" id="op-quick-scan" class="form-control" placeholder="Barkod veya SKU yazıp Enter'a basın (Örn: ELK-1001)">
+                      <button type="button" class="btn btn-secondary" id="btn-quick-scan">Seç</button>
+                    </div>
+                  </div>
+
+                  <!-- Ürün Seçimi -->
+                  <div class="form-group full">
+                    <label for="op-product">Ürün *</label>
+                    <select id="op-product" class="form-control" required></select>
+                  </div>
+
+                  <!-- Kaynak / Ana Depo ve Lokasyon -->
+                  <div class="form-group">
+                    <label for="op-warehouse" id="lbl-op-warehouse">Hedef Depo *</label>
+                    <select id="op-warehouse" class="form-control" required></select>
+                  </div>
+                  <div class="form-group">
+                    <label for="op-location" id="lbl-op-location">Raf / Lokasyon *</label>
+                    <select id="op-location" class="form-control" required></select>
+                  </div>
+
+                  <!-- Transfer Hedef Alanları (Sadece transfer modunda görünür) -->
+                  <div class="form-group" id="wrap-target-wh" style="display:none;">
+                    <label for="op-target-warehouse">Hedef Depo *</label>
+                    <select id="op-target-warehouse" class="form-control"></select>
+                  </div>
+                  <div class="form-group" id="wrap-target-loc" style="display:none;">
+                    <label for="op-target-location">Hedef Raf / Lokasyon *</label>
+                    <select id="op-target-location" class="form-control"></select>
+                  </div>
+
+                  <!-- Düzeltme Yönü (Sadece adjustment modunda görünür) -->
+                  <div class="form-group" id="wrap-adj-direction" style="display:none;">
+                    <label>Düzeltme Yönü *</label>
+                    <div class="segment-group">
+                      <button type="button" class="segment-btn active-plus" data-adj-dir="plus">+ Artış (Ekle)</button>
+                      <button type="button" class="segment-btn" data-adj-dir="minus">- Azalış (Düş)</button>
+                    </div>
+                  </div>
+
+                  <!-- Miktar / Sayılan Miktar -->
+                  <div class="form-group" id="wrap-quantity">
+                    <label for="op-quantity" id="lbl-op-quantity">Miktar *</label>
+                    <div class="input-with-btn">
+                      <input type="number" id="op-quantity" class="form-control" min="1" step="1" required placeholder="0">
+                      <button type="button" class="btn btn-secondary btn-sm" id="btn-fill-qty" style="height:36px; display:none;" title="Seçili raftaki mevcut stoğu doldur">Mevcutu Yaz</button>
+                    </div>
+                  </div>
+
+                  <!-- Belge / İrsaliye No -->
+                  <div class="form-group">
+                    <label for="op-reference">İrsaliye / Belge No</label>
+                    <input type="text" id="op-reference" class="form-control" placeholder="Örn: IRS-2026-405">
+                  </div>
+
+                  <!-- Açıklama -->
+                  <div class="form-group full">
+                    <label for="op-note">İşlem Notu / Açıklama</label>
+                    <textarea id="op-note" class="form-control" placeholder="Operasyon detayı, tedarikçi veya sevkiyat bilgisi..."></textarea>
+                  </div>
+                </div>
+
+                <div class="divider"></div>
+                <div class="flex-between" style="flex-wrap:wrap; gap:10px;">
+                  <span class="small muted">İşlem yapan operatör: <strong id="op-current-user">-</strong></span>
+                  <div class="flex-center">
+                    <button type="button" class="btn btn-secondary" id="btn-queue-op">+ Listeye Ekle (Toplu)</button>
+                    <button type="submit" class="btn btn-primary" id="btn-submit-op">Operasyonu Onayla ve Kaydet</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Canlı Stok & Kapasite Önizleme -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Anlık Stok & Kapasite Kontrolü</h3>
+                <p class="card-subtitle">İşlem öncesi ve sonrası tahmini bakiye</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="context-box" id="op-context-panel"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Toplu İşlem Kuyruğu -->
+        <section class="card mb-16" id="batch-queue-card" style="display:none;">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Toplu İşlem Kuyruğu</h3>
+              <p class="card-subtitle" id="batch-queue-summary">0 satır bekliyor</p>
+            </div>
+            <div class="flex-center">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-clear-queue">Listeyi Temizle</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-commit-queue">Tüm Listeyi Onayla ve Kaydet</button>
+            </div>
+          </div>
+          <div class="card-body no-pad">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Tür</th>
+                    <th>Ürün</th>
+                    <th>Depo / Lokasyon</th>
+                    <th class="text-right">Miktar</th>
+                    <th class="text-right">Tutar</th>
+                    <th>Belge No</th>
+                    <th class="text-right">İşlem</th>
+                  </tr>
+                </thead>
+                <tbody id="batch-queue-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Son İşlemler -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Son Gerçekleştirilen Operasyonlar</h3>
+              <p class="card-subtitle">En güncel 10 stok işlemi anlık olarak listelenir</p>
+            </div>
+            <a href="movements.html" class="btn btn-ghost btn-sm">Detaylı Hareketler →</a>
+          </div>
+          <div class="card-body no-pad">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>İşlem No</th>
+                    <th>Tarih</th>
+                    <th>Tür</th>
+                    <th>Ürün</th>
+                    <th>Depo / Lokasyon</th>
+                    <th class="text-right">Miktar / Değişim</th>
+                    <th>Operatör</th>
+                    <th>Belge No</th>
+                    <th class="text-right">Fiş</th>
+                  </tr>
+                </thead>
+                <tbody id="op-recent-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/operations.js"></script>
+</body>
+</html>

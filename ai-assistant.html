@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Stockly WMS Yapay Zeka Merkezi: YOLOv8 görsel stok sayımı, talep tahmini, RAG kurumsal asistan ve n8n otonom ajan entegrasyonu.">
+  <title>Yapay Zekâ Merkezi | Stockly WMS</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23145337'/%3E%3Cpath d='M16 6l9 5v10l-9 5-9-5V11l9-5z' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar"></aside>
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+    <div class="main-wrapper">
+      <header id="app-topbar" class="topbar"></header>
+
+      <main id="main-content" class="page-content" tabindex="-1">
+        <div class="section-header">
+          <div>
+            <h2 class="section-header-title">Stockly Multi-Modal AI Merkezi</h2>
+            <p class="page-subtitle">YOLOv8 görsel sayım, ML talep tahmini, RAG prosedür asistanı ve n8n otonom ajan kontrolü.</p>
+          </div>
+          <div class="flex-center">
+            <span id="ai-status-badge" class="badge badge-neutral">Bağlantı kontrol ediliyor...</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-ai-check">Bağlantıyı Test Et</button>
+          </div>
+        </div>
+
+        <!-- API Yapılandırma ve Sağlık Barı -->
+        <section class="filter-bar">
+          <div class="filter-field grow-2">
+            <label for="ai-base-url">AI Servis Adresi (FastAPI)</label>
+            <input type="url" id="ai-base-url" class="form-control" value="http://127.0.0.1:8000" placeholder="http://127.0.0.1:8000">
+          </div>
+          <div class="filter-field">
+            <label>Aktif Modüller</label>
+            <div id="ai-modules-list" class="small muted" style="padding-top:8px;">-</div>
+          </div>
+          <div class="filter-field">
+            <label>Yüklü RAG Dokümanları</label>
+            <div id="ai-docs-list" class="small muted" style="padding-top:8px;">-</div>
+          </div>
+          <div>
+            <button type="button" class="btn btn-primary" id="btn-save-ai-url">Adresi Kaydet</button>
+          </div>
+        </section>
+
+        <div id="ai-offline-banner" class="card mb-16" style="display:none; border-color:#f5c2c2; background:var(--danger-bg);">
+          <div class="card-body">
+            <div class="fw-700" style="color:var(--danger-text); margin-bottom:4px;">AI Servisine Ulaşılamıyor</div>
+            <p class="small" style="margin:0; color:var(--text-primary);">
+              Yapay zekâ özelliklerini kullanmak için <code>ai-service</code> dizininde
+              <code>python -m uvicorn main:app --reload --port 8000</code> komutunu çalıştırın ve ardından "Bağlantıyı Test Et" butonuna tıklayın.
+            </p>
+          </div>
+        </div>
+
+        <!-- Sekmeler -->
+        <div class="tabs-bar" id="ai-tabs">
+          <button type="button" class="tab-btn active" data-ai-tab="vision">1. Görsel Stok Sayımı (YOLOv8)</button>
+          <button type="button" class="tab-btn" data-ai-tab="forecast">2. ML Talep & Tükenme Tahmini</button>
+          <button type="button" class="tab-btn" data-ai-tab="rag">3. RAG Kurumsal Asistan</button>
+          <button type="button" class="tab-btn" data-ai-tab="agent">4. n8n Otonom Ajan</button>
+        </div>
+
+        <!-- 1. GÖRSEL STOK SAYIMI -->
+        <section id="panel-vision" class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Raf / Palet Görseli Yükle</h3>
+                <p class="card-subtitle">YOLOv8 + OpenCV ile nesne tespiti ve otomatik eşik uyarısı</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <form id="vision-form">
+                <div class="form-grid">
+                  <div class="form-group full">
+                    <label for="vision-file">Depo / Raf Fotoğrafı *</label>
+                    <input type="file" id="vision-file" class="form-control" accept="image/*" required style="padding-top:6px;">
+                  </div>
+                  <div class="form-group">
+                    <label for="vision-threshold">Minimum Nesne Eşiği</label>
+                    <input type="number" id="vision-threshold" class="form-control" min="1" value="3" required>
+                    <span class="form-hint">Tespit sayısı bu değerin altındaysa n8n uyarısı tetiklenir.</span>
+                  </div>
+                  <div class="form-group" style="justify-content:flex-end;">
+                    <button type="submit" class="btn btn-primary" id="btn-run-vision">Görseli Analiz Et & Say</button>
+                  </div>
+                </div>
+              </form>
+              <div id="vision-preview-wrap" style="margin-top:14px; display:none;">
+                <img id="vision-preview-img" alt="Yüklenen depo raf görseli önizlemesi" style="max-width:100%; max-height:260px; border-radius:var(--radius-sm); border:1px solid var(--border-color);">
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Sayım ve Tespit Sonucu</h3>
+                <p class="card-subtitle">Sınıf bazlı nesne sayıları ve güven skorları</p>
+              </div>
+            </div>
+            <div class="card-body" id="vision-result-box">
+              <div class="empty-state">Analiz için sol taraftan bir görsel seçip çalıştırın.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. ML TALEP & TÜKENME TAHMİNİ -->
+        <section id="panel-forecast" class="grid-2" style="display:none;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Ürün & Geçmiş Satış Verisi</h3>
+                <p class="card-subtitle">RandomForestRegressor ile gelecek dönem talep ve stok ömrü tahmini</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <form id="forecast-form">
+                <div class="form-grid">
+                  <div class="form-group full">
+                    <label for="fc-product">Stok Kartı Seçin *</label>
+                    <select id="fc-product" class="form-control" required></select>
+                  </div>
+                  <div class="form-group">
+                    <label for="fc-stock">Mevcut Stok</label>
+                    <input type="number" id="fc-stock" class="form-control" min="0" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="fc-days">Tahmin Ufku (Gün)</label>
+                    <input type="number" id="fc-days" class="form-control" min="1" max="30" value="7" required>
+                  </div>
+                  <div class="form-group full">
+                    <label for="fc-sales">Günlük Çıkış/Satış Serisi (virgülle ayrılmış, en az 3 gün) *</label>
+                    <input type="text" id="fc-sales" class="form-control" required placeholder="Örn: 8, 12, 10, 15, 14, 18, 20">
+                    <span class="form-hint">Seçilen ürünün son çıkış hareketlerinden otomatik doldurulur; isterseniz düzenleyebilirsiniz.</span>
+                  </div>
+                  <div class="form-group full" style="align-items:flex-end;">
+                    <button type="submit" class="btn btn-primary" id="btn-run-forecast">Talep Tahmini Hesapla</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Tahmin Raporu & Sipariş Önerisi</h3>
+                <p class="card-subtitle">Tahmini tükenme süresi ve önerilen ikmal miktarı</p>
+              </div>
+            </div>
+            <div class="card-body" id="forecast-result-box">
+              <div class="empty-state">Tahmin sonucunu görmek için formu gönderin.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. RAG KURUMSAL ASİSTAN -->
+        <section id="panel-rag" class="grid-2" style="display:none; grid-template-columns: 0.9fr 1.35fr;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Kurumsal Doküman Yükle</h3>
+                <p class="card-subtitle">PDF, TXT veya MD prosedür dosyaları</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <form id="doc-upload-form">
+                <div class="form-group">
+                  <label for="rag-doc-file">Prosedür / Yönetmelik Dosyası *</label>
+                  <input type="file" id="rag-doc-file" class="form-control" accept=".pdf,.txt,.md" required style="padding-top:6px;">
+                </div>
+                <div class="mt-12">
+                  <button type="submit" class="btn btn-secondary" id="btn-upload-doc">Dokümanı Yükle</button>
+                </div>
+              </form>
+              <div class="divider"></div>
+              <div class="small muted">
+                Asistan, yüklenen şirket dokümanlarını TF-IDF ile tarar ve Stockly'deki <strong>canlı envanter</strong> verisini otomatik olarak isteğe ekler.
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Stockly RAG Asistanı</h3>
+                <p class="card-subtitle">Dokümanlar + canlı stok verisi ile soru-cevap</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <form id="rag-chat-form">
+                <div class="form-group">
+                  <label for="rag-question">Sorunuz *</label>
+                  <textarea id="rag-question" class="form-control" required placeholder="Örn: Kritik stok seviyesindeki ürünler hangileri ve mal kabul prosedürü nedir?"></textarea>
+                </div>
+                <div class="flex-between mt-12" style="flex-wrap:wrap; gap:8px;">
+                  <div class="flex-center" style="flex-wrap:wrap;">
+                    <button type="button" class="btn btn-ghost btn-sm" data-sample-q="Kritik stokta hangi ürünler var?">Kritik stok özeti</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-sample-q="Depo prosedürüne göre mal kabul nasıl yapılır?">Mal kabul prosedürü</button>
+                  </div>
+                  <button type="submit" class="btn btn-primary" id="btn-ask-rag">Asistana Sor</button>
+                </div>
+              </form>
+              <div class="divider"></div>
+              <div id="rag-answer-box">
+                <div class="empty-state" style="padding:20px;">Henüz soru sorulmadı.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. n8n OTONOM AJAN -->
+        <section id="panel-agent" class="grid-2" style="display:none;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">n8n Otonom Ajan Tetikleyici</h3>
+                <p class="card-subtitle">Kritik stok veya manuel olay bildirimini webhook'a gönder</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <form id="agent-form">
+                <div class="form-grid">
+                  <div class="form-group full">
+                    <label for="agent-action-type">Olay / Aksiyon Türü *</label>
+                    <select id="agent-action-type" class="form-control">
+                      <option value="CRITICAL_STOCK_REPORT">CRITICAL_STOCK_REPORT (Kritik Stok Özeti)</option>
+                      <option value="REPLENISHMENT_REQUEST">REPLENISHMENT_REQUEST (Satın Alma Talebi)</option>
+                      <option value="WAREHOUSE_AUDIT_ALERT">WAREHOUSE_AUDIT_ALERT (Sayım & Denetim Uyarısı)</option>
+                    </select>
+                  </div>
+                  <div class="form-group full">
+                    <label for="agent-note">Ek Operasyon Notu</label>
+                    <textarea id="agent-note" class="form-control" placeholder="n8n iş akışına iletilecek ek açıklama..."></textarea>
+                  </div>
+                  <div class="form-group full" style="align-items:flex-end;">
+                    <button type="submit" class="btn btn-primary" id="btn-trigger-agent">Canlı Stok Özetiyle Ajanı Tetikle</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Webhook Yanıtı</h3>
+                <p class="card-subtitle">Son tetikleme durumu</p>
+              </div>
+            </div>
+            <div class="card-body" id="agent-result-box">
+              <div class="empty-state">Ajan tetiklendiğinde yanıt burada görünür.</div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/ai.js"></script>
+</body>
+</html>
